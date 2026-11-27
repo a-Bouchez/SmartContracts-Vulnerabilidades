@@ -1,0 +1,13 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+solc_version = "0.8.26"
+dynamic_test_linking = false
+
+[fuzz]
+runs = 256
+
+[invariant]
+runs = 256
+depth = 50

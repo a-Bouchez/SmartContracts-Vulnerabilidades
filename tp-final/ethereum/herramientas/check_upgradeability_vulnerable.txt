@@ -1,0 +1,16 @@
+### slither-check-upgradeability src/E2_Logic.sol LogicV1 --proxy-name ProxyVulnerable --proxy-filename src/E2_ProxyVulnerable.sol
+INFO:Slither:
+Detector: init-missing
+Initializable contract not found, the contract does not follow a standard initalization schema.
+Reference: https://github.com/crytic/slither/wiki/Upgradeability-Checks#initializable-is-missing
+INFO:Slither:
+Detector: order-vars-proxy
+Different variables between LogicV1 (src/E2_Logic.sol#6-12) and ProxyVulnerable (src/E2_ProxyVulnerable.sol#7-31)
+	 LogicV1.value (src/E2_Logic.sol#7)
+	 ProxyVulnerable.implementation (src/E2_ProxyVulnerable.sol#8)
+Reference: https://github.com/crytic/slither/wiki/Upgradeability-Checks#incorrect-variables-with-the-proxy
+INFO:Slither:
+Detector: extra-vars-proxy
+Extra variables in ProxyVulnerable (src/E2_ProxyVulnerable.sol#7-31): ProxyVulnerable.owner (src/E2_ProxyVulnerable.sol#9)
+Reference: https://github.com/crytic/slither/wiki/Upgradeability-Checks#extra-variables-in-the-proxy
+INFO:Slither:3 findings, 12 detectors run

@@ -1,0 +1,18 @@
+name = "tp-final/cardano"
+version = "0.0.0"
+compiler = "v1.1.21"
+plutus = "v3"
+license = "Apache-2.0"
+description = "TP final: C5 unbounded inputs (faucet)"
+
+# stdlib fijada en v3.1.0 (compatible con Aiken v1.1.21).
+[[dependencies]]
+name = "aiken-lang/stdlib"
+version = "v3.1.0"
+source = "github"
+
+# Generadores para property tests (compatible con Aiken v1.1.21 y stdlib v3.1.0).
+[[dependencies]]
+name = "aiken-lang/fuzz"
+version = "v2.2.0"
+source = "github"

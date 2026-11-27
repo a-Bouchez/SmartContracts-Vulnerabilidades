@@ -1,0 +1,39 @@
+### slither src/E2_ProxyVulnerable.sol
+Multiple frameworks detected: Foundry, solc, Solc-json. Using Foundry (highest priority). Use --compile-force-framework to override.
+'forge clean' running (wd: /home/claude/tp/ethereum)
+'forge config --json' running
+'forge build --build-info --deny never src/E2_ProxyVulnerable.sol' running (wd: /home/claude/tp/ethereum)
+INFO:Detectors:
+Detector: controlled-delegatecall
+ProxyVulnerable.fallback() (src/E2_ProxyVulnerable.sol#22-28) uses delegatecall to a input-controlled function id
+	- (ok,ret) = implementation.delegatecall(msg.data) (src/E2_ProxyVulnerable.sol#23)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#controlled-delegatecall
+INFO:Detectors:
+Detector: missing-zero-check
+ProxyVulnerable.constructor(address).impl (src/E2_ProxyVulnerable.sol#11) lacks a zero-check on :
+		- implementation = impl (src/E2_ProxyVulnerable.sol#12)
+ProxyVulnerable.upgradeTo(address).impl (src/E2_ProxyVulnerable.sol#17) lacks a zero-check on :
+		- implementation = impl (src/E2_ProxyVulnerable.sol#19)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation
+INFO:Detectors:
+Detector: assembly
+ProxyVulnerable.fallback() (src/E2_ProxyVulnerable.sol#22-28) uses assembly
+	- INLINE ASM (src/E2_ProxyVulnerable.sol#25-27)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#assembly-usage
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in ProxyVulnerable.fallback() (src/E2_ProxyVulnerable.sol#22-28):
+	- (ok,ret) = implementation.delegatecall(msg.data) (src/E2_ProxyVulnerable.sol#23)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Detectors:
+Detector: immutable-states
+ProxyVulnerable.owner (src/E2_ProxyVulnerable.sol#9) should be immutable 
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#state-variables-that-could-be-declared-immutable
+INFO:Slither:src/E2_ProxyVulnerable.sol analyzed (1 contracts with 102 detectors), 6 result(s) found
+
+### slither src/E2_Logic.sol
+Multiple frameworks detected: Foundry, solc, Solc-json. Using Foundry (highest priority). Use --compile-force-framework to override.
+'forge clean' running (wd: /home/claude/tp/ethereum)
+'forge config --json' running
+'forge build --build-info --deny never src/E2_Logic.sol' running (wd: /home/claude/tp/ethereum)
+INFO:Slither:src/E2_Logic.sol analyzed (1 contracts with 102 detectors), 0 result(s) found

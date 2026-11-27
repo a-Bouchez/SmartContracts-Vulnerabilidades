@@ -1,0 +1,14 @@
+### slither herramientas/experimentos/NoUpgrade.sol
+Detector: controlled-delegatecall
+Detector: missing-zero-check
+Detector: assembly
+Detector: low-level-calls
+Detector: immutable-states
+INFO:Slither:herramientas/experimentos/NoUpgrade.sol analyzed (1 contracts with 102 detectors), 5 result(s) found
+
+### slither herramientas/experimentos/AsmRead.sol
+Detector: assembly
+Detector: low-level-calls
+Detector: immutable-states
+INFO:Slither:herramientas/experimentos/AsmRead.sol analyzed (1 contracts with 102 detectors), 5 result(s) found
+

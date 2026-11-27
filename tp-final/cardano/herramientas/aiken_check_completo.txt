@@ -1,0 +1,54 @@
+$ aiken check   (proyecto completo)
+    Compiling tp-final/cardano 0.0.0 (.)
+    Compiling aiken-lang/stdlib v3.1.0 (./build/packages/aiken-lang-stdlib)
+    Compiling aiken-lang/fuzz v2.2.0 (./build/packages/aiken-lang-fuzz)
+   Collecting all tests scenarios across all modules
+      Testing ...
+  Simplifying counterexample from 4 choices
+   Simplified counterexample in 73ms after 66 steps
+
+    ┍━ faucet_fixed ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    │ PASS [mem: 116.75 K, cpu:  42.45 M] fix_reclamo_normal_pasa
+    │ PASS [mem: 128.45 K, cpu:  45.98 M] fix_reclamo_que_se_lleva_de_mas_falla
+    │ PASS [mem:   5.67 M, cpu:   2.00 B] fix_el_vuelto_triturado_en_300_utxos_se_rechaza
+    │ PASS [mem: 102.62 K, cpu:  36.66 M] fix_el_vuelto_en_2_outputs_se_rechaza
+    │ PASS [mem: 104.37 K, cpu:  36.95 M] fix_prohibe_gastar_dos_inputs_del_script
+    │ PASS [after 100 tests] prop_solo_aprueba_estructura_acotada
+    │ PASS [mem: 134.38 K, cpu:  46.50 M] prop_control_1_input_1_output_se_aprueba
+    │ PASS [mem:  37.35 K, cpu:  10.13 M] ctl_claim_n001
+    │ PASS [mem: 123.75 K, cpu:  43.95 M] costo_fix_claim_n001
+    │ PASS [mem:   4.59 M, cpu:   1.30 B] ctl_ataque_k300
+    ┕━━━━━━━━━━━━━━━━━━━━━━━━━━━ with --seed=3050788667 → 10 tests | 10 passed | 0 failed
+
+
+    ┍━ faucet_vulnerable ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    │ PASS [mem: 114.90 K, cpu:  41.15 M] vuln_reclamo_normal_pasa
+    │ PASS [mem: 126.60 K, cpu:  44.68 M] vuln_reclamo_que_se_lleva_de_mas_falla
+    │ PASS [mem:  15.10 M, cpu:   5.01 B] vuln_el_vuelto_triturado_en_300_utxos_se_aprueba
+    │ PASS [mem: 176.35 K, cpu:  61.21 M] vuln_dos_inputs_no_permiten_reclamar_dos_veces
+    │ PASS [mem: 303.89 K, cpu: 110.70 M] vuln_dos_inputs_con_un_solo_reclamo_pasan
+    │ PASS [after   1 test] prop_solo_aprueba_estructura_acotada
+    │ ★ counterexample
+    │ │ (1, 2)
+    │ PASS [mem:  39.55 K, cpu:  11.09 M] ctl_ataque_k001
+    │ PASS [mem:   1.54 M, cpu: 440.95 M] ctl_ataque_k100
+    │ PASS [mem:   4.59 M, cpu:   1.30 B] ctl_ataque_k300
+    │ PASS [mem: 123.63 K, cpu:  43.39 M] costo_ataque_k001
+    │ PASS [mem:   5.08 M, cpu:   1.69 B] costo_ataque_k100
+    │ PASS [mem:  15.10 M, cpu:   5.01 B] costo_ataque_k300
+    │ PASS [mem:  37.35 K, cpu:  10.13 M] ctl_claim_n001
+    │ PASS [mem: 219.08 K, cpu:  62.30 M] ctl_claim_n010
+    │ PASS [mem: 521.96 K, cpu: 149.26 M] ctl_claim_n025
+    │ PASS [mem:   1.02 M, cpu: 294.19 M] ctl_claim_n050
+    │ PASS [mem:   2.03 M, cpu: 584.05 M] ctl_claim_n100
+    │ PASS [mem: 121.90 K, cpu:  42.65 M] costo_claim_n001
+    │ PASS [mem:   4.71 M, cpu:   1.74 B] costo_claim_n010
+    │ PASS [mem:  27.01 M, cpu:  10.03 B] costo_claim_n025
+    │ PASS [mem: 104.91 M, cpu:  38.99 B] costo_claim_n050
+    │ PASS [mem: 413.42 M, cpu: 153.68 B] costo_claim_n100
+    │ PASS [mem: 596.25 K, cpu: 172.30 M] ctl_claim_sobre_polvo_de_3_ada
+    │ PASS [mem:  49.09 M, cpu:  18.25 B] costo_claim_sobre_polvo_de_3_ada
+    ┕━━━━━━━━━━━━━━━━━━━━━━━━━━━━ with --seed=3050788667 → 24 tests | 24 passed | 0 failed
+
+
+      Summary 133 checks, 0 errors, 0 warnings

@@ -1,0 +1,13 @@
+# Foundry (Ethereum)
+ethereum/out/
+ethereum/cache/
+ethereum/broadcast/
+
+# Aiken (Cardano)
+cardano/build/
+cardano/artifacts/
+
+# Editores / SO
+.DS_Store
+.vscode/
+.idea/

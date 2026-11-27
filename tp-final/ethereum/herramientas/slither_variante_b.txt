@@ -1,0 +1,97 @@
+### slither src/E2b_Initializer.sol --checklist
+INFO:Detectors:
+Detector: controlled-delegatecall
+WalletLogic.execute(address,bytes) (src/E2b_Initializer.sol#15-19) uses delegatecall to a input-controlled function id
+	- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#17)
+WalletLogicFixed.execute(address,bytes) (src/E2b_Initializer.sol#38-42) uses delegatecall to a input-controlled function id
+	- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#40)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#controlled-delegatecall
+INFO:Detectors:
+Detector: missing-zero-check
+WalletLogic.init(address).o (src/E2b_Initializer.sol#10) lacks a zero-check on :
+		- owner = o (src/E2b_Initializer.sol#11)
+WalletLogic.execute(address,bytes).target (src/E2b_Initializer.sol#15) lacks a zero-check on :
+		- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#17)
+WalletLogicFixed.init(address).o (src/E2b_Initializer.sol#32) lacks a zero-check on :
+		- owner = o (src/E2b_Initializer.sol#35)
+WalletLogicFixed.execute(address,bytes).target (src/E2b_Initializer.sol#38) lacks a zero-check on :
+		- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#40)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in WalletLogic.execute(address,bytes) (src/E2b_Initializer.sol#15-19):
+	- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#17)
+Low level call in WalletLogicFixed.execute(address,bytes) (src/E2b_Initializer.sol#38-42):
+	- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#40)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+**THIS CHECKLIST IS NOT COMPLETE**. Use `--show-ignored-findings` to show all the results.
+Summary
+ - [controlled-delegatecall](#controlled-delegatecall) (2 results) (High)
+ - [missing-zero-check](#missing-zero-check) (4 results) (Low)
+ - [low-level-calls](#low-level-calls) (2 results) (Informational)
+## controlled-delegatecall
+Impact: High
+Confidence: Medium
+ - [ ] ID-0
+[WalletLogicFixed.execute(address,bytes)](src/E2b_Initializer.sol#L38-L42) uses delegatecall to a input-controlled function id
+	- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L40)
+
+src/E2b_Initializer.sol#L38-L42
+
+
+ - [ ] ID-1
+[WalletLogic.execute(address,bytes)](src/E2b_Initializer.sol#L15-L19) uses delegatecall to a input-controlled function id
+	- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L17)
+
+src/E2b_Initializer.sol#L15-L19
+
+
+## missing-zero-check
+Impact: Low
+Confidence: Medium
+ - [ ] ID-2
+[WalletLogicFixed.execute(address,bytes).target](src/E2b_Initializer.sol#L38) lacks a zero-check on :
+		- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L40)
+
+src/E2b_Initializer.sol#L38
+
+
+ - [ ] ID-3
+[WalletLogic.init(address).o](src/E2b_Initializer.sol#L10) lacks a zero-check on :
+		- [owner = o](src/E2b_Initializer.sol#L11)
+
+src/E2b_Initializer.sol#L10
+
+
+ - [ ] ID-4
+[WalletLogicFixed.init(address).o](src/E2b_Initializer.sol#L32) lacks a zero-check on :
+		- [owner = o](src/E2b_Initializer.sol#L35)
+
+src/E2b_Initializer.sol#L32
+
+
+ - [ ] ID-5
+[WalletLogic.execute(address,bytes).target](src/E2b_Initializer.sol#L15) lacks a zero-check on :
+		- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L17)
+
+src/E2b_Initializer.sol#L15
+
+
+## low-level-calls
+Impact: Informational
+Confidence: High
+ - [ ] ID-6
+Low level call in [WalletLogicFixed.execute(address,bytes)](src/E2b_Initializer.sol#L38-L42):
+	- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L40)
+
+src/E2b_Initializer.sol#L38-L42
+
+
+ - [ ] ID-7
+Low level call in [WalletLogic.execute(address,bytes)](src/E2b_Initializer.sol#L15-L19):
+	- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L17)
+
+src/E2b_Initializer.sol#L15-L19
+
+
+INFO:Slither:src/E2b_Initializer.sol analyzed (2 contracts with 102 detectors), 8 result(s) found

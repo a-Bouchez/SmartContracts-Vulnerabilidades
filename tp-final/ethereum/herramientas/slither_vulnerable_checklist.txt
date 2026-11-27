@@ -1,0 +1,91 @@
+### slither src/E2_ProxyVulnerable.sol --checklist
+INFO:Detectors:
+Detector: controlled-delegatecall
+ProxyVulnerable.fallback() (src/E2_ProxyVulnerable.sol#22-28) uses delegatecall to a input-controlled function id
+	- (ok,ret) = implementation.delegatecall(msg.data) (src/E2_ProxyVulnerable.sol#23)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#controlled-delegatecall
+INFO:Detectors:
+Detector: missing-zero-check
+ProxyVulnerable.constructor(address).impl (src/E2_ProxyVulnerable.sol#11) lacks a zero-check on :
+		- implementation = impl (src/E2_ProxyVulnerable.sol#12)
+ProxyVulnerable.upgradeTo(address).impl (src/E2_ProxyVulnerable.sol#17) lacks a zero-check on :
+		- implementation = impl (src/E2_ProxyVulnerable.sol#19)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation
+INFO:Detectors:
+Detector: assembly
+ProxyVulnerable.fallback() (src/E2_ProxyVulnerable.sol#22-28) uses assembly
+	- INLINE ASM (src/E2_ProxyVulnerable.sol#25-27)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#assembly-usage
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in ProxyVulnerable.fallback() (src/E2_ProxyVulnerable.sol#22-28):
+	- (ok,ret) = implementation.delegatecall(msg.data) (src/E2_ProxyVulnerable.sol#23)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Detectors:
+Detector: immutable-states
+ProxyVulnerable.owner (src/E2_ProxyVulnerable.sol#9) should be immutable 
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#state-variables-that-could-be-declared-immutable
+**THIS CHECKLIST IS NOT COMPLETE**. Use `--show-ignored-findings` to show all the results.
+Summary
+ - [controlled-delegatecall](#controlled-delegatecall) (1 results) (High)
+ - [missing-zero-check](#missing-zero-check) (2 results) (Low)
+ - [assembly](#assembly) (1 results) (Informational)
+ - [low-level-calls](#low-level-calls) (1 results) (Informational)
+ - [immutable-states](#immutable-states) (1 results) (Optimization)
+## controlled-delegatecall
+Impact: High
+Confidence: Medium
+ - [ ] ID-0
+[ProxyVulnerable.fallback()](src/E2_ProxyVulnerable.sol#L22-L28) uses delegatecall to a input-controlled function id
+	- [(ok,ret) = implementation.delegatecall(msg.data)](src/E2_ProxyVulnerable.sol#L23)
+
+src/E2_ProxyVulnerable.sol#L22-L28
+
+
+## missing-zero-check
+Impact: Low
+Confidence: Medium
+ - [ ] ID-1
+[ProxyVulnerable.constructor(address).impl](src/E2_ProxyVulnerable.sol#L11) lacks a zero-check on :
+		- [implementation = impl](src/E2_ProxyVulnerable.sol#L12)
+
+src/E2_ProxyVulnerable.sol#L11
+
+
+ - [ ] ID-2
+[ProxyVulnerable.upgradeTo(address).impl](src/E2_ProxyVulnerable.sol#L17) lacks a zero-check on :
+		- [implementation = impl](src/E2_ProxyVulnerable.sol#L19)
+
+src/E2_ProxyVulnerable.sol#L17
+
+
+## assembly
+Impact: Informational
+Confidence: High
+ - [ ] ID-3
+[ProxyVulnerable.fallback()](src/E2_ProxyVulnerable.sol#L22-L28) uses assembly
+	- [INLINE ASM](src/E2_ProxyVulnerable.sol#L25-L27)
+
+src/E2_ProxyVulnerable.sol#L22-L28
+
+
+## low-level-calls
+Impact: Informational
+Confidence: High
+ - [ ] ID-4
+Low level call in [ProxyVulnerable.fallback()](src/E2_ProxyVulnerable.sol#L22-L28):
+	- [(ok,ret) = implementation.delegatecall(msg.data)](src/E2_ProxyVulnerable.sol#L23)
+
+src/E2_ProxyVulnerable.sol#L22-L28
+
+
+## immutable-states
+Impact: Optimization
+Confidence: High
+ - [ ] ID-5
+[ProxyVulnerable.owner](src/E2_ProxyVulnerable.sol#L9) should be immutable 
+
+src/E2_ProxyVulnerable.sol#L9
+
+
+INFO:Slither:src/E2_ProxyVulnerable.sol analyzed (1 contracts with 102 detectors), 6 result(s) found
