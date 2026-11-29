@@ -12,18 +12,38 @@ Como un contrato no se puede editar una vez publicado, para actualizarlo se divi
 
 ### 2. Por qué existe?
 
-En la EVM cada contrato tiene un storage propio de 2^(256) slots, y Solidity asigna las variables a slots consecutivos por orden de declaración. `delegatecall` ejecuta el bytecode de otro contrato en el contexto del que llama: **storage**, **balance** y **msg.sender** son los del **proxy**. La lógica se compiló creyendo que su `value` vive en el slot 0, pero en el proxy el slot 0 es `implementation`, y nunca se pide que coincidan.
+En la EVM cada contrato tiene un storage propio de $2^{256}$ slots, y Solidity asigna las variables a slots consecutivos por orden de declaración. `delegatecall` ejecuta el bytecode de otro contrato en el contexto del que llama: **storage**, **balance** y **msg.sender** son los del **proxy**. La lógica se compiló creyendo que su `value` vive en el slot 0, pero en el proxy el slot 0 es `implementation`, y nunca se pide que coincidan.
 
 ### 3. Ejemplo
 
 (`tp-final/ethereum/src/E2_ProxyVulnerable.sol`, `tp-final/ethereum/src/E2_Logic.sol`).
 
 ```solidity
-// Proxy                                          // Lógica
-address public implementation; // slot 0          uint256 public value;  // slot 0
-address public owner;          // slot 1          function setValue(uint256 v) external { value = v; }
-function upgradeTo(address i) external { require(msg.sender == owner); implementation = i; }
-fallback() external payable { implementation.delegatecall(msg.data); /* devuelve ret */ }
+// Proxy (E2_ProxyVulnerable.sol)
+contract ProxyVulnerable {
+    address public implementation; // slot 0
+    address public owner;          // slot 1
+
+    function upgradeTo(address new_impl) external {
+        require(msg.sender == owner, "only owner");
+        implementation = new_impl;
+    }
+
+    fallback() external payable {
+        (bool ok, bytes memory ret) = implementation.delegatecall(msg.data);
+        require(ok, "delegatecall failed");
+        assembly { return(add(ret, 32), mload(ret)) }
+    }
+}
+
+// Lógica (E2_Logic.sol)
+contract LogicV1 {
+    uint256 public value; // slot 0 (colisiona con `implementation` del proxy)
+
+    function setValue(uint256 new_value) external {
+        value = new_value;
+    }
+}
 ```
 
 ### 4. Test
@@ -38,7 +58,10 @@ Resultado real: `[PASS] test_E2_colision_de_storage_secuestra_el_proxy() (gas: 5
 
 ### 5. Fix
 
-`ProxyFixed` guarda `implementation` y `admin` en slots EIP-1967 (`keccak256("eip1967.proxy.implementation") − 1`). El mismo ataque da vuelta el resultado (`test_E2_fix_eip1967_el_mismo_ataque_no_funciona`, PASS): `implementation` no se mueve, `drain()` revierte y los 10 ETH quedan. *Impacto:* no prohíbe ningún uso legítimo de la lógica (el uso normal y el upgrade del admin siguen pasando), pero el proxy ya no puede tener variables comunes, y el fix **no** protege el orden de variables entre V1 y V2, que necesita layouts append-only o ERC-7201. *Costo:* +159 gas por llamada (10.998 → 11.157, un 1,4 %), medido con `E2GasTest` partiendo de frío.
+Para evitar que los layouts se superpongan, `ProxyFixed` saca `implementation` y `admin` de los slots    secuenciales y los aloja en posiciones pseudoaleatorias según el estándar **EIP-1967** (`keccak256("eip1967.proxy.implementation") - 1` y su equivalente para `admin`), accediendo directo con `sload`/`sstore` para dejar libre el slot 0 de la lógica.
+
+Si corremos el mismo ataque sobre esta versión, el resultado se invierte (`test_E2_fix_eip1967_el_mismo_ataque_no_funciona`, PASS): `setValue` solo modifica el slot 0 sin alterar el puntero de implementación, `drain()` revierte y los 10 ETH siguen a salvo en el proxy. Esto no bloquea ningún caso de uso legítimo aunque impide declarar variables de estado comunes en el proxy.
+Al *Costo* se le suma 159 de gas por llamada a la funcion `implementation()` (de 10.998 a 11.157, un +1,4 %), medido en `E2GasTest`.
 
 ### 6. Herramientas
 
@@ -86,6 +109,11 @@ INFO:Slither:1 findings, 12 detectors run
 ```
 
 Para `slither` es el caso `detecta otra cosa`: el High marca el `delegatecall` con `msg.data`, que es el patrón proxy funcionando como debe, y no ve la colisión. Además desaparece con el fix por un efecto lateral que verificamos con dos variantes (`tp-final/ethereum/herramientas/experimentos/`): un proxy sin `upgradeTo` lo sigue disparando, y uno que lee el puntero con `sload` no. El detector depende de que el puntero sea una variable común, no de que haya colisión. Sólo `slither-check-upgradeability` **la detecta**, y porque le damos explícitamente los dos contratos.
+
+**En criollo, qué está viendo cada herramienta:**
+
+- **`slither` (mirando un contrato solo):** no tiene forma de saber si hay colisión porque ni siquiera conoce a `LogicV1`. Cuando analiza `ProxyVulnerable`, prende la alerta `High` (`controlled-delegatecall`) simplemente porque ve un `delegatecall` reenviando lo que manda el usuario (`msg.data`) hacia una dirección guardada en una variable común. Es decir, se queja del patrón proxy en sí, no del bug de storage. El resto son advertencias menores. Al pasar a `ProxyFixed`, la alerta `High` desaparece de casualidad: no porque Slither entienda que arreglamos la colisión, sino porque al leer el puntero directo con `sload` su heurística deja de dispararse.
+- **`slither-check-upgradeability` (comparando proxy y lógica juntos):** esta sí engancha el problema real, justamente porque le pasamos los dos contratos y compara sus cajones (slots) uno contra uno. En `ProxyVulnerable` te señala exacto dónde está la colisión: te avisa que el slot 0 no coincide (`LogicV1.value` choca con `ProxyVulnerable.implementation`, detector `order-vars-proxy`) y que el proxy además tiene variables de más (`owner` en el slot 1, detector `extra-vars-proxy`). Con `ProxyFixed`, esas dos alertas desaparecen porque el proxy dejó los slots 0 y 1 libres para la lógica.
 
 ### 7. Análogo en Cardano
 
