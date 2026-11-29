@@ -1,29 +1,34 @@
 ### slither src/E2b_Initializer.sol --checklist
+Multiple frameworks detected: Foundry, solc, Solc-json. Using Foundry (highest priority). Use --compile-force-framework to override.
+'forge clean' running (wd: /curso/ethereum)
+'forge config --json' running
+'forge build --build-info --deny never src/E2b_Initializer.sol' running (wd: /curso/ethereum)
 INFO:Detectors:
 Detector: controlled-delegatecall
-WalletLogic.execute(address,bytes) (src/E2b_Initializer.sol#15-19) uses delegatecall to a input-controlled function id
-	- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#17)
-WalletLogicFixed.execute(address,bytes) (src/E2b_Initializer.sol#38-42) uses delegatecall to a input-controlled function id
-	- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#40)
+WalletLogic.execute(address,bytes) (src/E2b_Initializer.sol#18-22) uses delegatecall to a input-controlled function id
+	- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#20)
+WalletLogicFixed.execute(address,bytes) (src/E2b_Initializer.sol#41-45) uses delegatecall to a input-controlled function id
+	- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#43)
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#controlled-delegatecall
 INFO:Detectors:
 Detector: missing-zero-check
-WalletLogic.init(address).o (src/E2b_Initializer.sol#10) lacks a zero-check on :
-		- owner = o (src/E2b_Initializer.sol#11)
-WalletLogic.execute(address,bytes).target (src/E2b_Initializer.sol#15) lacks a zero-check on :
-		- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#17)
-WalletLogicFixed.init(address).o (src/E2b_Initializer.sol#32) lacks a zero-check on :
-		- owner = o (src/E2b_Initializer.sol#35)
-WalletLogicFixed.execute(address,bytes).target (src/E2b_Initializer.sol#38) lacks a zero-check on :
-		- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#40)
+WalletLogic.init(address).usr (src/E2b_Initializer.sol#13) lacks a zero-check on :
+		- owner = usr (src/E2b_Initializer.sol#14)
+WalletLogic.execute(address,bytes).target (src/E2b_Initializer.sol#18) lacks a zero-check on :
+		- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#20)
+WalletLogicFixed.init(address).usr (src/E2b_Initializer.sol#35) lacks a zero-check on :
+		- owner = usr (src/E2b_Initializer.sol#38)
+WalletLogicFixed.execute(address,bytes).target (src/E2b_Initializer.sol#41) lacks a zero-check on :
+		- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#43)
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation
 INFO:Detectors:
 Detector: low-level-calls
-Low level call in WalletLogic.execute(address,bytes) (src/E2b_Initializer.sol#15-19):
-	- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#17)
-Low level call in WalletLogicFixed.execute(address,bytes) (src/E2b_Initializer.sol#38-42):
-	- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#40)
+Low level call in WalletLogic.execute(address,bytes) (src/E2b_Initializer.sol#18-22):
+	- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#20)
+Low level call in WalletLogicFixed.execute(address,bytes) (src/E2b_Initializer.sol#41-45):
+	- (ok,None) = target.delegatecall(data) (src/E2b_Initializer.sol#43)
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Slither:src/E2b_Initializer.sol analyzed (2 contracts with 102 detectors), 8 result(s) found
 **THIS CHECKLIST IS NOT COMPLETE**. Use `--show-ignored-findings` to show all the results.
 Summary
  - [controlled-delegatecall](#controlled-delegatecall) (2 results) (High)
@@ -33,65 +38,64 @@ Summary
 Impact: High
 Confidence: Medium
  - [ ] ID-0
-[WalletLogicFixed.execute(address,bytes)](src/E2b_Initializer.sol#L38-L42) uses delegatecall to a input-controlled function id
-	- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L40)
+[WalletLogic.execute(address,bytes)](src/E2b_Initializer.sol#L18-L22) uses delegatecall to a input-controlled function id
+	- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L20)
 
-src/E2b_Initializer.sol#L38-L42
+src/E2b_Initializer.sol#L18-L22
 
 
  - [ ] ID-1
-[WalletLogic.execute(address,bytes)](src/E2b_Initializer.sol#L15-L19) uses delegatecall to a input-controlled function id
-	- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L17)
+[WalletLogicFixed.execute(address,bytes)](src/E2b_Initializer.sol#L41-L45) uses delegatecall to a input-controlled function id
+	- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L43)
 
-src/E2b_Initializer.sol#L15-L19
+src/E2b_Initializer.sol#L41-L45
 
 
 ## missing-zero-check
 Impact: Low
 Confidence: Medium
  - [ ] ID-2
-[WalletLogicFixed.execute(address,bytes).target](src/E2b_Initializer.sol#L38) lacks a zero-check on :
-		- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L40)
+[WalletLogicFixed.execute(address,bytes).target](src/E2b_Initializer.sol#L41) lacks a zero-check on :
+		- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L43)
 
-src/E2b_Initializer.sol#L38
+src/E2b_Initializer.sol#L41
 
 
  - [ ] ID-3
-[WalletLogic.init(address).o](src/E2b_Initializer.sol#L10) lacks a zero-check on :
-		- [owner = o](src/E2b_Initializer.sol#L11)
+[WalletLogic.init(address).usr](src/E2b_Initializer.sol#L13) lacks a zero-check on :
+		- [owner = usr](src/E2b_Initializer.sol#L14)
 
-src/E2b_Initializer.sol#L10
+src/E2b_Initializer.sol#L13
 
 
  - [ ] ID-4
-[WalletLogicFixed.init(address).o](src/E2b_Initializer.sol#L32) lacks a zero-check on :
-		- [owner = o](src/E2b_Initializer.sol#L35)
+[WalletLogicFixed.init(address).usr](src/E2b_Initializer.sol#L35) lacks a zero-check on :
+		- [owner = usr](src/E2b_Initializer.sol#L38)
 
-src/E2b_Initializer.sol#L32
+src/E2b_Initializer.sol#L35
 
 
  - [ ] ID-5
-[WalletLogic.execute(address,bytes).target](src/E2b_Initializer.sol#L15) lacks a zero-check on :
-		- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L17)
+[WalletLogic.execute(address,bytes).target](src/E2b_Initializer.sol#L18) lacks a zero-check on :
+		- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L20)
 
-src/E2b_Initializer.sol#L15
+src/E2b_Initializer.sol#L18
 
 
 ## low-level-calls
 Impact: Informational
 Confidence: High
  - [ ] ID-6
-Low level call in [WalletLogicFixed.execute(address,bytes)](src/E2b_Initializer.sol#L38-L42):
-	- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L40)
+Low level call in [WalletLogicFixed.execute(address,bytes)](src/E2b_Initializer.sol#L41-L45):
+	- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L43)
 
-src/E2b_Initializer.sol#L38-L42
+src/E2b_Initializer.sol#L41-L45
 
 
  - [ ] ID-7
-Low level call in [WalletLogic.execute(address,bytes)](src/E2b_Initializer.sol#L15-L19):
-	- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L17)
+Low level call in [WalletLogic.execute(address,bytes)](src/E2b_Initializer.sol#L18-L22):
+	- [(ok,None) = target.delegatecall(data)](src/E2b_Initializer.sol#L20)
 
-src/E2b_Initializer.sol#L15-L19
+src/E2b_Initializer.sol#L18-L22
 
 
-INFO:Slither:src/E2b_Initializer.sol analyzed (2 contracts with 102 detectors), 8 result(s) found

@@ -1,13 +1,8 @@
-// faucet_vulnerable.ak — C5: unbounded inputs (fragmentación del estado).
-//
-// MATERIAL DE ENSEÑANZA. No usar en producción.
-//
-// Un faucet: el script custodia fondos y cada reclamo se lleva 100 ADA. La regla
-// (traducción a Aiken del ejemplo de MLabs, "Common Plutus Vulnerabilities"):
+// Un faucet: el script custodia fondos y cada reclamo se lleva 100 ADA. La regla:
 //
 //     valor que vuelve al script  ==  valor que entró desde el script  -  100 ADA
 //
-// Verifica la plata, pero NO dice nada de la ESTRUCTURA: cuántos outputs vuelven
+// Verifica la plata, pero NO dice nada de la ESTRUCTURA, cuántos outputs vuelven
 // al script ni cuántos inputs del script se gastan juntos. El vuelto puede
 // volver "diluido" en cientos de UTXOs chicos. Después, reclamar 100 ADA exige
 // juntar muchos de esos UTXOs en una sola tx, y el costo explota (cuadrático).

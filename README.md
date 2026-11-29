@@ -67,7 +67,7 @@ Al *Costo* se le suma 159 de gas por llamada a la funcion `implementation()` (de
 
 |  | ProxyVulnerable | ProxyFixed |
 | --- | --- | --- |
-| `slither` | `controlled-delegatecall` (High, confianza Media); `missing-zero-check` ×2 (Low); `assembly` y `low-level-calls` (Info); `immutable-states` (Optimization) | `assembly` ×4 y `low-level-calls` (Info) |
+| `slither` | `controlled-delegatecall` (High, confianza Media); `missing-zero-check` ×2 (Low); `assembly`, `low-level-calls` y `naming-convention` (Info); `immutable-states` (Optimization) | `assembly` ×4, `low-level-calls` y `naming-convention` (Info) |
 | `slither-check-upgradeability` | `order-vars-proxy`, `extra-vars-proxy`, `init-missing` | `init-missing` |
 
 Salida de la Herramienta:
@@ -75,31 +75,33 @@ Salida de la Herramienta:
 ```text
 $ slither src/E2_ProxyVulnerable.sol --checklist
 Detector: controlled-delegatecall
-ProxyVulnerable.fallback() (src/E2_ProxyVulnerable.sol#22-28) uses delegatecall to a input-controlled function id
-	- (ok,ret) = implementation.delegatecall(msg.data) (src/E2_ProxyVulnerable.sol#23)
-INFO:Slither:src/E2_ProxyVulnerable.sol analyzed (1 contracts with 102 detectors), 6 result(s) found
+ProxyVulnerable.fallback() (src/E2_ProxyVulnerable.sol#23-29) uses delegatecall to a input-controlled function id
+	- (ok,ret) = implementation.delegatecall(msg.data) (src/E2_ProxyVulnerable.sol#24)
+INFO:Slither:src/E2_ProxyVulnerable.sol analyzed (1 contracts with 102 detectors), 7 result(s) found
 Summary
  - [controlled-delegatecall](#controlled-delegatecall) (1 results) (High)
  - [missing-zero-check](#missing-zero-check) (2 results) (Low)
  - [assembly](#assembly) (1 results) (Informational)
  - [low-level-calls](#low-level-calls) (1 results) (Informational)
+ - [naming-convention](#naming-convention) (1 results) (Informational)
  - [immutable-states](#immutable-states) (1 results) (Optimization)
 
 $ slither src/E2_ProxyFixed.sol --checklist
-INFO:Slither:src/E2_ProxyFixed.sol analyzed (1 contracts with 102 detectors), 5 result(s) found
+INFO:Slither:src/E2_ProxyFixed.sol analyzed (1 contracts with 102 detectors), 6 result(s) found
 Summary
  - [assembly](#assembly) (4 results) (Informational)
  - [low-level-calls](#low-level-calls) (1 results) (Informational)
+ - [naming-convention](#naming-convention) (1 results) (Informational)
 
 $ slither-check-upgradeability src/E2_Logic.sol LogicV1 --proxy-name ProxyVulnerable --proxy-filename src/E2_ProxyVulnerable.sol
 Detector: init-missing
 Initializable contract not found, the contract does not follow a standard initalization schema.
 Detector: order-vars-proxy
-Different variables between LogicV1 (src/E2_Logic.sol#6-12) and ProxyVulnerable (src/E2_ProxyVulnerable.sol#7-31)
+Different variables between LogicV1 (src/E2_Logic.sol#6-12) and ProxyVulnerable (src/E2_ProxyVulnerable.sol#7-33)
 	 LogicV1.value (src/E2_Logic.sol#7)
 	 ProxyVulnerable.implementation (src/E2_ProxyVulnerable.sol#8)
 Detector: extra-vars-proxy
-Extra variables in ProxyVulnerable (src/E2_ProxyVulnerable.sol#7-31): ProxyVulnerable.owner (src/E2_ProxyVulnerable.sol#9)
+Extra variables in ProxyVulnerable (src/E2_ProxyVulnerable.sol#7-33): ProxyVulnerable.owner (src/E2_ProxyVulnerable.sol#9)
 INFO:Slither:3 findings, 12 detectors run
 
 $ slither-check-upgradeability src/E2_Logic.sol LogicV1 --proxy-name ProxyFixed --proxy-filename src/E2_ProxyFixed.sol
@@ -133,11 +135,14 @@ Qué hicimos (`tp-final/ethereum/src/E2b_Initializer.sol`, `tp-final/ethereum/te
 
 ### 1. Qué es?
 
-Supongamos que tenemos una **caja comunitaria** donde cualquiera puede retirar $100 por vez, siempre que devuelva el vuelto a la caja. Si las reglas solo controlan que el **monto total** cierre, pero no en **cuántos pedazos** vuelve, un atacante puede retirar sus $100 y devolver el resto cambiado en cientos de monedas minúsculas. Cuando la siguiente persona quiere retirar $100, necesita juntar tantas monedas que se pasa del límite que acepta el sistema: la plata sigue ahí, nadie la robó, pero queda **trabada para siempre**.
+Supongamos que tenemos una **caja** donde cualquiera puede retirar $100 por vez, siempre que devuelva el vuelto exacto a la caja. Si las reglas solo controlan que el **monto total** cierre, pero no en **cuántos pedazos** vuelve, un atacante puede retirar sus $100 y devolver el resto cambiado en cientos de monedas minúsculas. Cuando la siguiente persona quiere retirar $100, necesita juntar tantas monedas que se pasa del límite que acepta el sistema dejando la plata ahí. Nadie la robó, pero queda **trabada para siempre** ya que no se puede retirar los pequenos fragmentos.
 
 ### 2. Por qué existe?
 
-En EUTXO el estado son UTXOs y el validator corre una vez por cada input que se gasta, mirando sólo la transacción que arma quien la envía; ese alguien elige cuántos outputs hay y de qué tamaño. Además cada transacción tiene un presupuesto duro: 16,5 M de memoria (vigente desde el 18/02/2026 según Intersect; hay una propuesta a 17,5 M cuyo resultado no pudimos confirmar), 10.000 M de pasos de CPU y 16.384 bytes. Si el validator no acota la forma, el atacante decide cuánto va a costar la próxima operación legítima.
+En el modelo EUTXO el estado no vive en una única variable, sino distribuido en UTXOs, y es quien arma la transacción (no el contrato) quien elige cuántos outputs crear y con qué monto cada uno.
+El validator se ejecuta una vez por cada input del script que se consume y solo inspecciona la
+transacción que le presentan. Como además Cardano impone límites duros por transacción (**16,5 M de memoria**, **10.000 M de pasos de CPU** y **16.384 bytes** de tamaño)(el tope de memoria rige desde el 18/02/2026 según Intersect y existe una propuesta para llevarlo a 17,5 M cuyo resultado no pudimos
+confirmar), si el validator no restringe la estructura de inputs y outputs, un atacante puede fragmentar el estado y terminar decidiendo cuánto va a costar la próxima operación legítima.
 
 ### 3. Ejemplo
 

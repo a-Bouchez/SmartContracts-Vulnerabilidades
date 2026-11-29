@@ -1,63 +1,81 @@
 ### slither src/E2_ProxyFixed.sol --checklist
+Multiple frameworks detected: Foundry, solc, Solc-json. Using Foundry (highest priority). Use --compile-force-framework to override.
+'forge clean' running (wd: /curso/ethereum)
+'forge config --json' running
+'forge build --build-info --deny never src/E2_ProxyFixed.sol' running (wd: /curso/ethereum)
 INFO:Detectors:
 Detector: assembly
-ProxyFixed.implementation() (src/E2_ProxyFixed.sol#16-21) uses assembly
-	- INLINE ASM (src/E2_ProxyFixed.sol#18-20)
-ProxyFixed.admin() (src/E2_ProxyFixed.sol#23-28) uses assembly
-	- INLINE ASM (src/E2_ProxyFixed.sol#25-27)
-ProxyFixed.fallback() (src/E2_ProxyFixed.sol#35-41) uses assembly
-	- INLINE ASM (src/E2_ProxyFixed.sol#38-40)
-ProxyFixed._set(bytes32,address) (src/E2_ProxyFixed.sol#45-49) uses assembly
-	- INLINE ASM (src/E2_ProxyFixed.sol#46-48)
+ProxyFixed.implementation() (src/E2_ProxyFixed.sol#20-25) uses assembly
+	- INLINE ASM (src/E2_ProxyFixed.sol#22-24)
+ProxyFixed.admin() (src/E2_ProxyFixed.sol#28-33) uses assembly
+	- INLINE ASM (src/E2_ProxyFixed.sol#30-32)
+ProxyFixed.fallback() (src/E2_ProxyFixed.sol#41-47) uses assembly
+	- INLINE ASM (src/E2_ProxyFixed.sol#44-46)
+ProxyFixed._set(bytes32,address) (src/E2_ProxyFixed.sol#52-56) uses assembly
+	- INLINE ASM (src/E2_ProxyFixed.sol#53-55)
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#assembly-usage
 INFO:Detectors:
 Detector: low-level-calls
-Low level call in ProxyFixed.fallback() (src/E2_ProxyFixed.sol#35-41):
-	- (ok,ret) = implementation().delegatecall(msg.data) (src/E2_ProxyFixed.sol#36)
+Low level call in ProxyFixed.fallback() (src/E2_ProxyFixed.sol#41-47):
+	- (ok,ret) = implementation().delegatecall(msg.data) (src/E2_ProxyFixed.sol#42)
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Detectors:
+Detector: naming-convention
+Parameter ProxyFixed.upgradeTo(address).new_impl (src/E2_ProxyFixed.sol#35) is not in mixedCase
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#conformance-to-solidity-naming-conventions
+INFO:Slither:src/E2_ProxyFixed.sol analyzed (1 contracts with 102 detectors), 6 result(s) found
 **THIS CHECKLIST IS NOT COMPLETE**. Use `--show-ignored-findings` to show all the results.
 Summary
  - [assembly](#assembly) (4 results) (Informational)
  - [low-level-calls](#low-level-calls) (1 results) (Informational)
+ - [naming-convention](#naming-convention) (1 results) (Informational)
 ## assembly
 Impact: Informational
 Confidence: High
  - [ ] ID-0
-[ProxyFixed.implementation()](src/E2_ProxyFixed.sol#L16-L21) uses assembly
-	- [INLINE ASM](src/E2_ProxyFixed.sol#L18-L20)
+[ProxyFixed.implementation()](src/E2_ProxyFixed.sol#L20-L25) uses assembly
+	- [INLINE ASM](src/E2_ProxyFixed.sol#L22-L24)
 
-src/E2_ProxyFixed.sol#L16-L21
+src/E2_ProxyFixed.sol#L20-L25
 
 
  - [ ] ID-1
-[ProxyFixed.fallback()](src/E2_ProxyFixed.sol#L35-L41) uses assembly
-	- [INLINE ASM](src/E2_ProxyFixed.sol#L38-L40)
+[ProxyFixed.fallback()](src/E2_ProxyFixed.sol#L41-L47) uses assembly
+	- [INLINE ASM](src/E2_ProxyFixed.sol#L44-L46)
 
-src/E2_ProxyFixed.sol#L35-L41
+src/E2_ProxyFixed.sol#L41-L47
 
 
  - [ ] ID-2
-[ProxyFixed._set(bytes32,address)](src/E2_ProxyFixed.sol#L45-L49) uses assembly
-	- [INLINE ASM](src/E2_ProxyFixed.sol#L46-L48)
+[ProxyFixed.admin()](src/E2_ProxyFixed.sol#L28-L33) uses assembly
+	- [INLINE ASM](src/E2_ProxyFixed.sol#L30-L32)
 
-src/E2_ProxyFixed.sol#L45-L49
+src/E2_ProxyFixed.sol#L28-L33
 
 
  - [ ] ID-3
-[ProxyFixed.admin()](src/E2_ProxyFixed.sol#L23-L28) uses assembly
-	- [INLINE ASM](src/E2_ProxyFixed.sol#L25-L27)
+[ProxyFixed._set(bytes32,address)](src/E2_ProxyFixed.sol#L52-L56) uses assembly
+	- [INLINE ASM](src/E2_ProxyFixed.sol#L53-L55)
 
-src/E2_ProxyFixed.sol#L23-L28
+src/E2_ProxyFixed.sol#L52-L56
 
 
 ## low-level-calls
 Impact: Informational
 Confidence: High
  - [ ] ID-4
-Low level call in [ProxyFixed.fallback()](src/E2_ProxyFixed.sol#L35-L41):
-	- [(ok,ret) = implementation().delegatecall(msg.data)](src/E2_ProxyFixed.sol#L36)
+Low level call in [ProxyFixed.fallback()](src/E2_ProxyFixed.sol#L41-L47):
+	- [(ok,ret) = implementation().delegatecall(msg.data)](src/E2_ProxyFixed.sol#L42)
 
-src/E2_ProxyFixed.sol#L35-L41
+src/E2_ProxyFixed.sol#L41-L47
 
 
-INFO:Slither:src/E2_ProxyFixed.sol analyzed (1 contracts with 102 detectors), 5 result(s) found
+## naming-convention
+Impact: Informational
+Confidence: High
+ - [ ] ID-5
+Parameter [ProxyFixed.upgradeTo(address).new_impl](src/E2_ProxyFixed.sol#L35) is not in mixedCase
+
+src/E2_ProxyFixed.sol#L35
+
+

@@ -11,4 +11,3 @@ Detector: assembly
 Detector: low-level-calls
 Detector: immutable-states
 INFO:Slither:herramientas/experimentos/AsmRead.sol analyzed (1 contracts with 102 detectors), 5 result(s) found
-
