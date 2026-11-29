@@ -2,15 +2,21 @@
 
 Guillermo Cozza, Alexis Starcenbaum Bouchez · E2 (Ethereum) y C5 (Cardano) · Smart contracts 2026
 
-Todo se corrió dentro de la imagen de la cátedra `curso-sc:amd64` (forge 1.7.1, solc 0.8.26, Slither 0.11.6 y Aiken v1.1.21 con stdlib v3.1.0 y fuzz v2.2.0). Las salidas completas están en `ethereum/herramientas/` y `cardano/herramientas/`, y los comandos de la demo en cada `demo.sh`.
+Todo se corrió dentro de la imagen de la cátedra `curso-sc:amd64` (forge 1.7.1, solc 0.8.26, Slither 0.11.6 y Aiken v1.1.21 con stdlib v3.1.0 y fuzz v2.2.0). Las salidas completas están en `tp-final/ethereum/herramientas/` y `tp-final/cardano/herramientas/`, y los comandos de la demo en cada `demo.sh`.
 
 ## E2 · delegatecall y colisión de storage en proxies
 
-**1. Qué es.** Un proxy guarda el dinero y los datos, y otro contrato guarda la lógica. El proxy ejecuta esa lógica «prestándole» su propio storage. Si los dos usan el mismo casillero para cosas distintas, escribir una variable pisa a la otra; y si el casillero pisado es el que dice quién es la lógica o quién manda, cualquiera se queda con el contrato.
+### 1. Qué es?
 
-**2. Por qué existe.** En la EVM cada contrato tiene un storage propio de 2²⁵⁶ slots, y Solidity asigna las variables a slots consecutivos por orden de declaración. `delegatecall` ejecuta el bytecode de otro contrato en el contexto del que llama: storage, balance y `msg.sender` son los del proxy. La lógica se compiló creyendo que su `value` vive en el slot 0, pero en el proxy el slot 0 es `implementation`, y nada en el modelo verifica que los dos layouts coincidan. La variante B es la inicialización: la implementación es un contrato suelto con su propio storage, y si nadie llamó a su `init`, cualquiera la toma (es el caso Parity multisig).
+Como un contrato no se puede editar una vez publicado, para actualizarlo se divide en una **caja fuerte** (fondos y registros) y un **manual de instrucciones** reemplazable. La caja guarda sus datos en **cajones numerados**: si guarda en el cajón 0 qué manual seguir, pero el manual cree que ahí vive un número público cualquiera que se puede modificar, al editar ese dato un atacante sobrescribe el cajón 0 con su propio manual. En la llamada siguiente, la caja lo obedece y le entrega todos los fondos.
 
-**3. Ejemplo mínimo** (`src/E2_ProxyVulnerable.sol`, `src/E2_Logic.sol`).
+### 2. Por qué existe?
+
+En la EVM cada contrato tiene un storage propio de 2^(256) slots, y Solidity asigna las variables a slots consecutivos por orden de declaración. `delegatecall` ejecuta el bytecode de otro contrato en el contexto del que llama: **storage**, **balance** y **msg.sender** son los del **proxy**. La lógica se compiló creyendo que su `value` vive en el slot 0, pero en el proxy el slot 0 es `implementation`, y nunca se pide que coincidan.
+
+### 3. Ejemplo
+
+(`tp-final/ethereum/src/E2_ProxyVulnerable.sol`, `tp-final/ethereum/src/E2_Logic.sol`).
 
 ```solidity
 // Proxy                                          // Lógica
@@ -20,30 +26,94 @@ function upgradeTo(address i) external { require(msg.sender == owner); implement
 fallback() external payable { implementation.delegatecall(msg.data); /* devuelve ret */ }
 ```
 
-**4. Test** (`test_E2_colision_de_storage_secuestra_el_proxy`). (a) `upgradeTo` del atacante revierte. (b) `setValue(uint160(evil))` llamado por el proxy deja `implementation == evil`. (c) `drain()` corre el código del atacante con el balance del proxy y 10 ETH pasan al atacante. Resultado real: `[PASS] test_E2_colision_de_storage_secuestra_el_proxy() (gas: 586280)`. Variante B (`test_E2b_implementacion_sin_inicializar_la_toma_cualquiera`, PASS): el atacante inicializa la implementación, ejecuta un `delegatecall` arbitrario y se lleva el 1 ETH que tenía.
+### 4. Test
 
-**5. Fix.** `ProxyFixed` guarda `implementation` y `admin` en slots EIP-1967 (`keccak256("eip1967.proxy.implementation") − 1`), y `WalletLogicFixed` bloquea su inicializador en el constructor. El mismo ataque da vuelta el resultado (`test_E2_fix_eip1967_el_mismo_ataque_no_funciona`, PASS): `implementation` no se mueve, `drain()` revierte y los 10 ETH quedan. *Impacto:* no prohíbe ningún uso legítimo de la lógica (el uso normal y el upgrade del admin siguen pasando), pero el proxy ya no puede tener variables comunes, y el fix **no** protege el orden de variables entre V1 y V2, que necesita layouts append-only o ERC-7201. *Costo:* +159 gas por llamada (10.998 → 11.157, un 1,4 %), medido con `E2GasTest` partiendo de frío.
+(`test_E2_colision_de_storage_secuestra_el_proxy`)
 
-**6. Herramientas.**
+- (a) `upgradeTo` del atacante revierte.
+- (b) `setValue(uint160(evil))` llamado por el proxy deja `implementation == evil`.
+- (c) `drain()` corre el código del atacante con el balance del proxy y 10 ETH pasan al atacante.
+
+Resultado real: `[PASS] test_E2_colision_de_storage_secuestra_el_proxy() (gas: 586280)`.
+
+### 5. Fix
+
+`ProxyFixed` guarda `implementation` y `admin` en slots EIP-1967 (`keccak256("eip1967.proxy.implementation") − 1`). El mismo ataque da vuelta el resultado (`test_E2_fix_eip1967_el_mismo_ataque_no_funciona`, PASS): `implementation` no se mueve, `drain()` revierte y los 10 ETH quedan. *Impacto:* no prohíbe ningún uso legítimo de la lógica (el uso normal y el upgrade del admin siguen pasando), pero el proxy ya no puede tener variables comunes, y el fix **no** protege el orden de variables entre V1 y V2, que necesita layouts append-only o ERC-7201. *Costo:* +159 gas por llamada (10.998 → 11.157, un 1,4 %), medido con `E2GasTest` partiendo de frío.
+
+### 6. Herramientas
 
 |  | ProxyVulnerable | ProxyFixed |
 | --- | --- | --- |
 | `slither` | `controlled-delegatecall` (High, confianza Media); `missing-zero-check` ×2 (Low); `assembly` y `low-level-calls` (Info); `immutable-states` (Optimization) | `assembly` ×4 y `low-level-calls` (Info) |
 | `slither-check-upgradeability` | `order-vars-proxy`, `extra-vars-proxy`, `init-missing` | `init-missing` |
 
-Salida real del checker sobre el vulnerable: `Detector: order-vars-proxy — Different variables between LogicV1 and ProxyVulnerable: LogicV1.value (src/E2_Logic.sol#7) / ProxyVulnerable.implementation (src/E2_ProxyVulnerable.sol#8)`.
+Salida de la Herramienta:
 
-*Lectura.* Para `slither` es el caso «detecta otra cosa»: el High marca el `delegatecall` con `msg.data`, que es el patrón proxy funcionando como debe, y no ve la colisión. Además desaparece con el fix por un efecto lateral, que verifiqué con dos variantes (`herramientas/experimentos/`): un proxy sin `upgradeTo` lo sigue disparando, y uno que lee el puntero con `sload` no. El detector depende de que el puntero sea una variable común, no de que haya colisión. Sólo `slither-check-upgradeability` **la detecta**, y porque le damos explícitamente los dos contratos. Variante B: **no la detecta**. `slither` da los mismos hallazgos sobre `WalletLogic` y `WalletLogicFixed`, y el checker dice sólo `init-missing` en ambos: quién puede llamar a `init` y cuántas veces es una propiedad de la intención, no de la sintaxis.
+```text
+$ slither src/E2_ProxyVulnerable.sol --checklist
+Detector: controlled-delegatecall
+ProxyVulnerable.fallback() (src/E2_ProxyVulnerable.sol#22-28) uses delegatecall to a input-controlled function id
+	- (ok,ret) = implementation.delegatecall(msg.data) (src/E2_ProxyVulnerable.sol#23)
+INFO:Slither:src/E2_ProxyVulnerable.sol analyzed (1 contracts with 102 detectors), 6 result(s) found
+Summary
+ - [controlled-delegatecall](#controlled-delegatecall) (1 results) (High)
+ - [missing-zero-check](#missing-zero-check) (2 results) (Low)
+ - [assembly](#assembly) (1 results) (Informational)
+ - [low-level-calls](#low-level-calls) (1 results) (Informational)
+ - [immutable-states](#immutable-states) (1 results) (Optimization)
 
-**7. Análogo en Cardano.** No existe tal cual. El validator es una función pura de (datum, redeemer, contexto): no hay `delegatecall` ni un storage propio donde código ajeno escriba. Reutilizar código es compilarlo adentro o referenciar un script cuyo hash se verifica, y corre con su propio contexto. Lo que sí existe es la mitad de la idea: la confusión de layout se vuelve confusión del tipo del datum (C3) y el puntero a la implementación se vuelve un UTXO de configuración que hay que autenticar (C1). Un upgrade es una transacción explícita que migra UTXOs, no un cambio silencioso de puntero, y la inicialización de la variante B se resuelve con un UTXO semilla que sólo puede gastarse una vez.
+$ slither src/E2_ProxyFixed.sol --checklist
+INFO:Slither:src/E2_ProxyFixed.sol analyzed (1 contracts with 102 detectors), 5 result(s) found
+Summary
+ - [assembly](#assembly) (4 results) (Informational)
+ - [low-level-calls](#low-level-calls) (1 results) (Informational)
+
+$ slither-check-upgradeability src/E2_Logic.sol LogicV1 --proxy-name ProxyVulnerable --proxy-filename src/E2_ProxyVulnerable.sol
+Detector: init-missing
+Initializable contract not found, the contract does not follow a standard initalization schema.
+Detector: order-vars-proxy
+Different variables between LogicV1 (src/E2_Logic.sol#6-12) and ProxyVulnerable (src/E2_ProxyVulnerable.sol#7-31)
+	 LogicV1.value (src/E2_Logic.sol#7)
+	 ProxyVulnerable.implementation (src/E2_ProxyVulnerable.sol#8)
+Detector: extra-vars-proxy
+Extra variables in ProxyVulnerable (src/E2_ProxyVulnerable.sol#7-31): ProxyVulnerable.owner (src/E2_ProxyVulnerable.sol#9)
+INFO:Slither:3 findings, 12 detectors run
+
+$ slither-check-upgradeability src/E2_Logic.sol LogicV1 --proxy-name ProxyFixed --proxy-filename src/E2_ProxyFixed.sol
+Detector: init-missing
+Initializable contract not found, the contract does not follow a standard initalization schema.
+INFO:Slither:1 findings, 12 detectors run
+```
+
+Para `slither` es el caso `detecta otra cosa`: el High marca el `delegatecall` con `msg.data`, que es el patrón proxy funcionando como debe, y no ve la colisión. Además desaparece con el fix por un efecto lateral que verificamos con dos variantes (`tp-final/ethereum/herramientas/experimentos/`): un proxy sin `upgradeTo` lo sigue disparando, y uno que lee el puntero con `sload` no. El detector depende de que el puntero sea una variable común, no de que haya colisión. Sólo `slither-check-upgradeability` **la detecta**, y porque le damos explícitamente los dos contratos.
+
+### 7. Análogo en Cardano
+
+No existe como tal. El validator es una función pura de (datum, redeemer, contexto) y no hay `delegatecall` ni un storage propio donde código ajeno escriba. Reutilizar código es compilarlo adentro o referenciar un script cuyo hash se verifica, y corre con su propio contexto. Lo más cercano a la misma clase de error se divide en dos: confundir el tipo del datum (C3) y confiar en un UTXO de configuración no autenticado (C1).
+
+### Variante B · Implementación sin inicializar (caso Parity)
+
+El enunciado de E2 menciona una segunda vulnerabilidad ligada al patrón proxy: como un `constructor` en la implementación escribe en el storage de la implementación y no en el del proxy, suele reemplazarse por una función pública `init`. El problema es que la implementación queda desplegada como un contrato independiente con su propio storage: si nadie llamó a su `init`, queda con `owner == address(0)` y cualquiera puede tomarla directamente (es el mecanismo del *second hack* de Parity multisig).
+
+Qué hicimos (`tp-final/ethereum/src/E2b_Initializer.sol`, `tp-final/ethereum/test/E2.t.sol`):
+
+- **Ejemplo vulnerable y exploit (`WalletLogic`):** en `test_E2b_implementacion_sin_inicializar_la_toma_cualquiera` (PASS), el proxy se inicializa con `alice`, pero el atacante llama directo a `logic.init(attacker)`, se vuelve dueño de la implementación y usa `execute` (un `delegatecall` arbitrario) para llevarse el 1 ETH que tenía.
+- **Fix (`WalletLogicFixed`):** agrega un flag `initialized` y lo fija en `true` dentro del `constructor()` (equivalente a `_disableInitializers()` de OpenZeppelin). Así bloquea para siempre el storage de la implementación, mientras el proxy mantiene su propio storage en `false` y puede inicializarse una sola vez (`test_E2b_fix_la_implementacion_queda_bloqueada_y_el_proxy_se_inicializa_una_vez`, PASS).
+- **Herramientas:** **no la detectan**. Tanto `slither` como `slither-check-upgradeability` arrojan exactamente los mismos hallazgos sobre `WalletLogic` y `WalletLogicFixed` (`controlled-delegatecall` en `execute` y solo `init-missing` en el checker, ver `tp-final/ethereum/herramientas/slither_variante_b.txt` y `check_upgradeability_variante_b.txt`): quién puede llamar a `init` y cuántas veces es una propiedad de la intención, no de la sintaxis.
 
 ## C5 · Unbounded inputs (fragmentación del estado)
 
-**1. Qué es.** Un faucet entrega 100 ADA por reclamo y el vuelto vuelve al script. Nadie dice en cuántos pedazos. Un atacante puede hacer volver el vuelto en cientos de monedas chicas; después, reclamar 100 ADA exige juntar tantas en una sola transacción que ya no entra, y el dinero queda trabado sin que nadie lo haya robado.
+### 1. Qué es?
 
-**2. Por qué existe.** En EUTXO el estado son UTXOs y el validator corre una vez por cada input que se gasta, mirando sólo la transacción que arma quien la envía; ese alguien elige cuántos outputs hay y de qué tamaño. Además cada transacción tiene un presupuesto duro: 16,5 M de memoria (vigente desde el 18/02/2026 según Intersect; hay una propuesta a 17,5 M cuyo resultado no pude confirmar), 10.000 M de pasos de CPU y 16.384 bytes. Si el validator no acota la forma, el atacante decide cuánto va a costar la próxima operación legítima.
+Supongamos que tenemos una **caja comunitaria** donde cualquiera puede retirar $100 por vez, siempre que devuelva el vuelto a la caja. Si las reglas solo controlan que el **monto total** cierre, pero no en **cuántos pedazos** vuelve, un atacante puede retirar sus $100 y devolver el resto cambiado en cientos de monedas minúsculas. Cuando la siguiente persona quiere retirar $100, necesita juntar tantas monedas que se pasa del límite que acepta el sistema: la plata sigue ahí, nadie la robó, pero queda **trabada para siempre**.
 
-**3. Ejemplo mínimo** (`validators/faucet_vulnerable.ak`), traducción del faucet de MLabs. `value_in` y `value_out` suman el valor de los inputs y outputs que están en la dirección del script.
+### 2. Por qué existe?
+
+En EUTXO el estado son UTXOs y el validator corre una vez por cada input que se gasta, mirando sólo la transacción que arma quien la envía; ese alguien elige cuántos outputs hay y de qué tamaño. Además cada transacción tiene un presupuesto duro: 16,5 M de memoria (vigente desde el 18/02/2026 según Intersect; hay una propuesta a 17,5 M cuyo resultado no pudimos confirmar), 10.000 M de pasos de CPU y 16.384 bytes. Si el validator no acota la forma, el atacante decide cuánto va a costar la próxima operación legítima.
+
+### 3. Ejemplo
+
+(`tp-final/cardano/validators/faucet_vulnerable.ak`), traducción del faucet de MLabs. `value_in` y `value_out` suman el valor de los inputs y outputs que están en la dirección del script.
 
 ```aiken
 pub fn can_claim(own_ref, tx) -> Bool {
@@ -54,7 +124,9 @@ pub fn can_claim(own_ref, tx) -> Bool {
 }
 ```
 
-**4. Test** (`vuln_el_vuelto_triturado_en_300_utxos_se_aprueba`). Un UTXO de 1000 ADA, se reclaman 100 y los 900 vuelven en 300 outputs de 3 ADA. El validator aprueba porque la plata cierra: el pase del test es la aprobación indebida (forma de la Clase 9). La transacción es realista: sus outputs miden 11.703 bytes serializados (más 1.409 del script, de 16.384) y su validación cuesta 10,5 M de memoria. El daño llega después: reclamar sobre ese polvo exige juntar 34 inputs de 3 ADA.
+### 4. Test
+
+(`vuln_el_vuelto_triturado_en_300_utxos_se_aprueba`). Un UTXO de 1000 ADA, se reclaman 100 y los 900 vuelven en 300 outputs de 3 ADA. El validator aprueba porque la plata cierra: el pase del test es la aprobación indebida. La transacción es realista: sus outputs miden 11.703 bytes serializados (más 1.409 del script, de 16.384) y su validación cuesta 10,5 M de memoria. El daño llega después: reclamar sobre ese polvo exige juntar 34 inputs de 3 ADA.
 
 | Inputs gastados | Memoria | % del límite | CPU | % del límite |
 | --- | --- | --- | --- | --- |
@@ -66,11 +138,48 @@ pub fn can_claim(own_ref, tx) -> Bool {
 
 Cada fila es el costo del test menos el de su control `ctl_*`, que arma la misma tx sin validarla; el test corre el validator una vez por input, como el ledger. El crecimiento es cuadrático: n ejecuciones, cada una recorre n inputs.
 
-**5. Fix** (`validators/faucet_fixed.ak`). Se exige exactamente un input del script y exactamente un output de vuelto, la mitigación de MLabs. Los mismos tests dan vuelta: `fix_el_vuelto_triturado_en_300_utxos_se_rechaza` (PASS). *Impacto:* **prohíbe** reclamar juntando varios UTXOs del script (`fix_prohibe_gastar_dos_inputs_del_script`), por ejemplo consolidar donaciones, que pasarían a necesitar otro redeemer; y deja un único UTXO, es decir contención entre usuarios. *Costo:* el reclamo sano pasa de 84.549 a 86.397 de memoria (+2,2 %) y de 32,52 M a 33,82 M de CPU (+4,0 %); rechazar el ataque cuesta 1,08 M de memoria (7 % del límite) y es lineal.
+### 5. Fix
 
-**6. Herramientas.** `aiken check` compila las dos versiones con `Summary 133 checks, 0 errors, 0 warnings`: **no la detecta**, y no por falta de un patrón sintáctico. El código cumple lo que dice la regla; lo que falta es una propiedad de disponibilidad sobre la forma de las transacciones. Lo que sí la ve es el property test `prop_solo_aprueba_estructura_acotada` («toda tx aprobada tiene 1 input y 1 output del script»): contra el vulnerable da `★ counterexample (1, 2)` en la primera muestra, y contra el fix `PASS [after 100 tests]`. Las ExUnits son el único valor duro y comparable (tabla anterior). Sobre el checklist de la Clase 9: el ítem «¿funciona sin asumir un único input/output del script?» tira en contra del fix. Robustez frente a muchos inputs y costo acotado chocan: el validator vulnerable es inmune a double satisfaction justamente porque suma todos los inputs (`vuln_dos_inputs_no_permiten_reclamar_dos_veces`, PASS), y paga con costo cuadrático.
+(`tp-final/cardano/validators/faucet_fixed.ak`). Se exige exactamente un input del script y exactamente un output de vuelto, la mitigación de MLabs. Los mismos tests dan vuelta: `fix_el_vuelto_triturado_en_300_utxos_se_rechaza` (PASS). *Impacto:* **prohíbe** reclamar juntando varios UTXOs del script (`fix_prohibe_gastar_dos_inputs_del_script`), por ejemplo consolidar donaciones, que pasarían a necesitar otro redeemer; y deja un único UTXO, es decir contención entre usuarios. *Costo:* el reclamo sano pasa de 84.549 a 86.397 de memoria (+2,2 %) y de 32,52 M a 33,82 M de CPU (+4,0 %); rechazar el ataque cuesta 1,08 M de memoria (7 % del límite) y es lineal.
 
-**7. Análogo en Ethereum.** Existe como el DoS por gas (E3): un array que crece sin límite y un loop que lo recorre, hasta superar el gas del bloque. La diferencia es quién elige la iteración. En Ethereum la hace el contrato sobre su propio estado, que cualquiera puede inflar con un `push`; en EUTXO la elige quien arma la transacción, así que el atacante no infla un array sino que fragmenta el valor, y el costo se conoce antes de enviar (la evaluación es determinista), por lo que la falla aparece al construir la tx y no al ejecutarla. Lo que no existe en Cardano es el otro caso de E3, el pago a una dirección que revierte a propósito, porque un output no ejecuta código del receptor.
+### 6. Herramientas
+
+Salida de la Herramienta (extracto; salida completa en `tp-final/cardano/herramientas/aiken_check_completo.txt`):
+
+```text
+$ aiken check
+    ┍━ faucet_fixed ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    │ PASS [mem: 116.75 K, cpu:  42.45 M] fix_reclamo_normal_pasa
+    │ PASS [mem:   5.67 M, cpu:   2.00 B] fix_el_vuelto_triturado_en_300_utxos_se_rechaza
+    │ PASS [mem: 104.37 K, cpu:  36.95 M] fix_prohibe_gastar_dos_inputs_del_script
+    │ PASS [after 100 tests] prop_solo_aprueba_estructura_acotada
+    │ PASS [mem:  37.35 K, cpu:  10.13 M] ctl_claim_n001
+    │ PASS [mem: 123.75 K, cpu:  43.95 M] costo_fix_claim_n001
+    │ PASS [mem:   4.59 M, cpu:   1.30 B] ctl_ataque_k300
+    ┕━━━━━━━━━━━━━━━━━━━━━━━━━━━ with --seed=1211013350 → 10 tests | 10 passed | 0 failed
+
+    ┍━ faucet_vulnerable ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    │ PASS [mem: 114.90 K, cpu:  41.15 M] vuln_reclamo_normal_pasa
+    │ PASS [mem:  15.10 M, cpu:   5.01 B] vuln_el_vuelto_triturado_en_300_utxos_se_aprueba
+    │ PASS [after   1 test] prop_solo_aprueba_estructura_acotada
+    │ ★ counterexample
+    │ │ (1, 2)
+    │ PASS [mem:  37.35 K, cpu:  10.13 M] ctl_claim_n001
+    │ PASS [mem: 121.90 K, cpu:  42.65 M] costo_claim_n001
+    │ PASS [mem: 596.25 K, cpu: 172.30 M] ctl_claim_sobre_polvo_de_3_ada
+    │ PASS [mem:  49.09 M, cpu:  18.25 B] costo_claim_sobre_polvo_de_3_ada
+    │ PASS [mem: 413.42 M, cpu: 153.68 B] costo_claim_n100
+    ┕━━━━━━━━━━━━━━━━━━━━━━━━━━━━ with --seed=1211013350 → 24 tests | 24 passed | 0 failed
+
+      Summary 133 checks, 0 errors, 0 warnings
+```
+
+`aiken check` compila las dos versiones con `Summary 133 checks, 0 errors, 0 warnings`: **no la detecta**, y no por falta de un patrón sintáctico. El código cumple lo que dice la regla; lo que falta es una propiedad de disponibilidad sobre la forma de las transacciones. Lo que sí la ve es el property test `prop_solo_aprueba_estructura_acotada` («toda tx aprobada tiene 1 input y 1 output del script»): contra el vulnerable da `★ counterexample (1, 2)` en la primera muestra, y contra el fix `PASS [after 100 tests]`. Las ExUnits son el único valor duro y comparable (tabla anterior). Sobre el checklist de auditoría: el ítem «¿funciona sin asumir un único input/output del script?» tira en contra del fix. Robustez frente a muchos inputs y costo acotado chocan: el validator vulnerable es inmune a double satisfaction justamente porque suma todos los inputs (`vuln_dos_inputs_no_permiten_reclamar_dos_veces`, PASS), y paga con costo cuadrático.
+
+### 7. Análogo en Ethereum
+
+Existe como el DoS por gas (E3): un array que crece sin límite y un loop que lo recorre, hasta superar el gas del bloque. La diferencia es quién elige la iteración. En Ethereum la hace el contrato sobre su propio estado, que cualquiera puede inflar con un `push`.
+En EUTXO la elige quien arma la transacción, así que el atacante no infla un array sino que fragmenta el valor, y el costo se conoce antes de enviar (la evaluación es determinista), por lo que la falla aparece al construir la tx y no al ejecutarla.
 
 ## Cómo reproducir
 

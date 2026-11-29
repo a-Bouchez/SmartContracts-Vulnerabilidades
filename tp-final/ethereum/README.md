@@ -15,4 +15,4 @@ forge test                 # 8 tests en verde (necesita solc 0.8.26 y lib/forge-
 | `herramientas/` | Salidas reales de Slither / slither-check-upgradeability (antes y después). |
 
 Las salidas de `herramientas/` se generaron y verificaron dentro de la imagen de la cátedra `curso-sc:amd64` (forge 1.7.1, solc 0.8.26 y Slither 0.11.6).
-Desde la raíz de `tp-final/` se puede correr con `../run-podman.sh bash -lc 'cd /curso/ethereum && forge test && ./demo.sh'`.
+Desde la raíz de `tp-final/` se puede correr con `./run-podman.sh bash -lc 'cd /curso/ethereum && forge test && ./demo.sh'`.
