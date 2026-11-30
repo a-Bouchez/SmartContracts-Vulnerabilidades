@@ -5,7 +5,7 @@ $ aiken check   (proyecto completo)
    Collecting all tests scenarios across all modules
       Testing ...
   Simplifying counterexample from 4 choices
-   Simplified counterexample in 73ms after 66 steps
+   Simplified counterexample in 1s after 44 steps
 
     ┍━ faucet_fixed ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     │ PASS [mem: 116.75 K, cpu:  42.45 M] fix_reclamo_normal_pasa
@@ -18,7 +18,7 @@ $ aiken check   (proyecto completo)
     │ PASS [mem:  37.35 K, cpu:  10.13 M] ctl_claim_n001
     │ PASS [mem: 123.75 K, cpu:  43.95 M] costo_fix_claim_n001
     │ PASS [mem:   4.59 M, cpu:   1.30 B] ctl_ataque_k300
-    ┕━━━━━━━━━━━━━━━━━━━━━━━━━━━ with --seed=3050788667 → 10 tests | 10 passed | 0 failed
+    ┕━━━━━━━━━━━━━━━━━━━━━━━━━━━ with --seed=1311816276 → 10 tests | 10 passed | 0 failed
 
 
     ┍━ faucet_vulnerable ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -48,7 +48,7 @@ $ aiken check   (proyecto completo)
     │ PASS [mem: 413.42 M, cpu: 153.68 B] costo_claim_n100
     │ PASS [mem: 596.25 K, cpu: 172.30 M] ctl_claim_sobre_polvo_de_3_ada
     │ PASS [mem:  49.09 M, cpu:  18.25 B] costo_claim_sobre_polvo_de_3_ada
-    ┕━━━━━━━━━━━━━━━━━━━━━━━━━━━━ with --seed=3050788667 → 24 tests | 24 passed | 0 failed
+    ┕━━━━━━━━━━━━━━━━━━━━━━━━━━━━ with --seed=1311816276 → 24 tests | 24 passed | 0 failed
 
 
       Summary 133 checks, 0 errors, 0 warnings

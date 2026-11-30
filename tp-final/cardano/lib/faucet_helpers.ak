@@ -1,4 +1,4 @@
-// faucet_helpers.ak — constructores de transacciones de prueba compartidos por
+// faucet_helpers.ak - constructores de transacciones de prueba compartidos por
 // faucet_vulnerable.ak y faucet_fixed.ak, para que ambos validators se midan con
 // EXACTAMENTE las mismas transacciones.
 
@@ -41,19 +41,19 @@ pub fn script_input(idx: Int, lovelace: Int) -> Input {
   }
 }
 
-// n inputs del script con `each` lovelace cada uno.
+// n inputs del script con each lovelace cada uno.
 pub fn script_inputs(n: Int, each: Int) -> List<Input> {
   list.range(0, n - 1) |> list.map(fn(i) { script_input(i, each) })
 }
 
-// k outputs al script con `each` lovelace cada uno.
+// k outputs al script con each lovelace cada uno.
 pub fn script_outputs(k: Int, each: Int) -> List<Output> {
   list.range(1, k) |> list.map(fn(_) { script_output(each) })
 }
 
 // El ledger corre el script UNA VEZ POR CADA input del script, sobre la misma tx.
 // Esto modela eso: la tx se aprueba si TODAS esas ejecuciones aprueban. El costo
-// (ExUnits) que imprime `aiken check` es entonces el de la transacción completa.
+// (ExUnits) que imprime aiken check es entonces el de la transacción completa.
 pub fn spend_all(
   tx: Transaction,
   can_claim: fn(OutputReference, Transaction) -> Bool,
@@ -89,7 +89,7 @@ pub fn attack_tx(k: Int) -> Transaction {
   }
 }
 
-// Reclamo de un usuario que sólo encuentra UTXOs de `each` lovelace: tiene que
+// Reclamo de un usuario que sólo encuentra UTXOs de each lovelace: tiene que
 // juntar n de ellos hasta cubrir los 100 ADA y deja el resto (1 ADA) de vuelto
 // en UN output. Los n inputs suman exactamente 101 ADA.
 pub fn claim_tx(n: Int) -> Transaction {

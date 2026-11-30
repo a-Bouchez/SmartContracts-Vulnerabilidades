@@ -1,12 +1,10 @@
-// faucet_fixed.ak — fix de C5: estructura acotada.
-//
 // La regla de plata es la misma que en faucet_vulnerable.ak. Se agrega lo que
-// faltaba, que es la forma de la transacción (mitigación de MLabs):
+// faltaba, que es la forma de la transacción:
 //
 //   - exactamente UN input del script (el que se está gastando), y
 //   - exactamente UN output que vuelve al script (el vuelto).
 //
-// Así el estado del faucet NO se puede fragmentar: siempre es un único UTXO, y
+// Así el estado del faucet NO se puede fragmentar, siempre es un único UTXO y
 // reclamar cuesta lo mismo hoy y dentro de un año.
 
 use aiken/collection/list

@@ -59,6 +59,7 @@ pub fn can_claim(own_ref: OutputReference, tx: Transaction) -> Bool {
   )
 }
 
+//  envuelve can_claim en el handler y pone else() para rechazar cualquier otro propósito
 validator faucet_vulnerable {
   spend(
     _datum: Option<Data>,
@@ -75,15 +76,15 @@ validator faucet_vulnerable {
 }
 
 // ---------------------------------------------------------------------------
-// Tests: el comportamiento "feliz" y el bug
+// Tests: el comportamiento normal y el bug
 // ---------------------------------------------------------------------------
 
-// Caso feliz: un UTXO de 1000 ADA, se reclaman 100, el vuelto vuelve en UN output.
+// Caso normal: un UTXO de 1000 ADA, se reclaman 100, el vuelto vuelve en 1 output.
 test vuln_reclamo_normal_pasa() {
   spend_all(healthy_claim_tx(), can_claim)
 }
 
-// Control: si el vuelto no cierra, rechaza (el validator sí cuida la plata).
+// Si esta mal el vuelto --> falla
 test vuln_reclamo_que_se_lleva_de_mas_falla() {
   let tx =
     Transaction {
@@ -93,15 +94,15 @@ test vuln_reclamo_que_se_lleva_de_mas_falla() {
   !spend_all(tx, can_claim)
 }
 
-// EL BUG. Mismo reclamo legítimo de 100 ADA, pero el vuelto de 900 ADA vuelve
-// "triturado" en 300 outputs de 3 ADA. El validator lo APRUEBA: la plata cierra.
-// Este test PASA, y ese pase es la aprobación indebida (forma de la Clase 9).
+// EL BUG. Mismo reclamo legítimo pero el vuelto de 900 ADA vuelve en 300 outputs de 3 ADA. 
+// El validator lo aprueba porque la plata cierra.
+// Este test PASA y ese pase es la aprobación indebida.
 test vuln_el_vuelto_triturado_en_300_utxos_se_aprueba() {
   spend_all(attack_tx(300), can_claim)
 }
 
-// Control (double satisfaction): gastar dos inputs NO permite reclamar dos veces. La regla
-// suma TODOS los inputs del script, así que un solo reclamo de 100 ADA cubre la tx entera.
+// Gastar dos inputs NO permite reclamar dos veces. La regla suma TODOS los inputs del script, 
+// así que un solo reclamo de 100 ADA cubre la tx entera.
 // Es lo que protege de double satisfaction, y también lo que vuelve cuadrático el costo.
 test vuln_dos_inputs_no_permiten_reclamar_dos_veces() {
   let tx =

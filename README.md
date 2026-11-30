@@ -60,7 +60,7 @@ Resultado real: `[PASS] test_E2_colision_de_storage_secuestra_el_proxy() (gas: 5
 
 Para evitar que los layouts se superpongan, `ProxyFixed` saca `implementation` y `admin` de los slots    secuenciales y los aloja en posiciones pseudoaleatorias según el estándar **EIP-1967** (`keccak256("eip1967.proxy.implementation") - 1` y su equivalente para `admin`), accediendo directo con `sload`/`sstore` para dejar libre el slot 0 de la lógica.
 
-Si corremos el mismo ataque sobre esta versión, el resultado se invierte (`test_E2_fix_eip1967_el_mismo_ataque_no_funciona`, PASS): `setValue` solo modifica el slot 0 sin alterar el puntero de implementación, `drain()` revierte y los 10 ETH siguen a salvo en el proxy. Esto no bloquea ningún caso de uso legítimo aunque impide declarar variables de estado comunes en el proxy.
+Si corremos el mismo ataque sobre esta versión, el resultado se invierte (`test_E2_fix_eip1967_el_mismo_ataque_no_funciona`, PASS): `setValue` solo modifica el slot 0 sin alterar el puntero de implementación, `drain()` revierte y los 10 ETH siguen a salvo en el proxy. Esto no bloquea ningún caso de uso legítimo, aunque impide declarar variables de estado comunes en el proxy y tampoco protege el orden de variables entre versiones sucesivas de la lógica (V1 y V2).
 Al *Costo* se le suma 159 de gas por llamada a la funcion `implementation()` (de 10.998 a 11.157, un +1,4 %), medido en `E2GasTest`.
 
 ### 6. Herramientas
@@ -141,8 +141,7 @@ Supongamos que tenemos una **caja** donde cualquiera puede retirar $100 por vez,
 
 En el modelo EUTXO el estado no vive en una única variable, sino distribuido en UTXOs, y es quien arma la transacción (no el contrato) quien elige cuántos outputs crear y con qué monto cada uno.
 El validator se ejecuta una vez por cada input del script que se consume y solo inspecciona la
-transacción que le presentan. Como además Cardano impone límites duros por transacción (**16,5 M de memoria**, **10.000 M de pasos de CPU** y **16.384 bytes** de tamaño)(el tope de memoria rige desde el 18/02/2026 según Intersect y existe una propuesta para llevarlo a 17,5 M cuyo resultado no pudimos
-confirmar), si el validator no restringe la estructura de inputs y outputs, un atacante puede fragmentar el estado y terminar decidiendo cuánto va a costar la próxima operación legítima.
+transacción que le presentan. Como además Cardano impone límites duros por transacción (**16,5 M de memoria**, **10.000 M de pasos de CPU** y **16.384 bytes** de tamaño), si el validator no restringe la estructura de inputs y outputs, un atacante puede fragmentar el estado y terminar decidiendo cuánto va a costar la próxima operación legítima.
 
 ### 3. Ejemplo
 
@@ -159,7 +158,8 @@ pub fn can_claim(own_ref, tx) -> Bool {
 
 ### 4. Test
 
-(`vuln_el_vuelto_triturado_en_300_utxos_se_aprueba`). Un UTXO de 1000 ADA, se reclaman 100 y los 900 vuelven en 300 outputs de 3 ADA. El validator aprueba porque la plata cierra: el pase del test es la aprobación indebida. La transacción es realista: sus outputs miden 11.703 bytes serializados (más 1.409 del script, de 16.384) y su validación cuesta 10,5 M de memoria. El daño llega después: reclamar sobre ese polvo exige juntar 34 inputs de 3 ADA.
+(`vuln_el_vuelto_triturado_en_300_utxos_se_aprueba`).
+Un UTXO de 1000 ADA, se reclaman 100 y los 900 vuelven en 300 outputs de 3 ADA. El validator aprueba porque la plata cierra pero el pase del test es la aprobación indebida. La transacción es realista: sus outputs miden 11.703 bytes serializados (más 1.409 del script, de 16.384) y su validación cuesta 10,5 M de memoria. El daño llega después: reclamar sobre ese polvo exige juntar 34 inputs de 3 ADA.
 
 | Inputs gastados | Memoria | % del límite | CPU | % del límite |
 | --- | --- | --- | --- | --- |
@@ -173,7 +173,11 @@ Cada fila es el costo del test menos el de su control `ctl_*`, que arma la misma
 
 ### 5. Fix
 
-(`tp-final/cardano/validators/faucet_fixed.ak`). Se exige exactamente un input del script y exactamente un output de vuelto, la mitigación de MLabs. Los mismos tests dan vuelta: `fix_el_vuelto_triturado_en_300_utxos_se_rechaza` (PASS). *Impacto:* **prohíbe** reclamar juntando varios UTXOs del script (`fix_prohibe_gastar_dos_inputs_del_script`), por ejemplo consolidar donaciones, que pasarían a necesitar otro redeemer; y deja un único UTXO, es decir contención entre usuarios. *Costo:* el reclamo sano pasa de 84.549 a 86.397 de memoria (+2,2 %) y de 32,52 M a 33,82 M de CPU (+4,0 %); rechazar el ataque cuesta 1,08 M de memoria (7 % del límite) y es lineal.
+Se exige exactamente un input del script y exactamente un output de vuelto de esa manera ya no se puede devolver el vuelto en 300 outputs de 3 ADA. Ahora tests como `fix_el_vuelto_triturado_en_300_utxos_se_rechaza` pasan.
+
+*Impacto:* **prohíbe** reclamar juntando varios UTXOs del script (`fix_prohibe_gastar_dos_inputs_del_script`), por ejemplo consolidar donaciones, que pasarían a necesitar otro redeemer, y deja un único UTXO (generando contención entre usuarios).
+
+*Costo:* el reclamo sano pasa de 84.549 a 86.397 de memoria (+2,2 %) y de 32,52 M a 33,82 M de CPU (+4,0 %). Rechazar el ataque cuesta 1,08 M de memoria (7 % del límite) y es lineal su crecimiento.
 
 ### 6. Herramientas
 
@@ -189,7 +193,7 @@ $ aiken check
     │ PASS [mem:  37.35 K, cpu:  10.13 M] ctl_claim_n001
     │ PASS [mem: 123.75 K, cpu:  43.95 M] costo_fix_claim_n001
     │ PASS [mem:   4.59 M, cpu:   1.30 B] ctl_ataque_k300
-    ┕━━━━━━━━━━━━━━━━━━━━━━━━━━━ with --seed=1211013350 → 10 tests | 10 passed | 0 failed
+    ┕━━━━━━━━━━━━━━━━━━━━━━━━━━━ with --seed=1311816276 → 10 tests | 10 passed | 0 failed
 
     ┍━ faucet_vulnerable ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     │ PASS [mem: 114.90 K, cpu:  41.15 M] vuln_reclamo_normal_pasa
@@ -202,12 +206,24 @@ $ aiken check
     │ PASS [mem: 596.25 K, cpu: 172.30 M] ctl_claim_sobre_polvo_de_3_ada
     │ PASS [mem:  49.09 M, cpu:  18.25 B] costo_claim_sobre_polvo_de_3_ada
     │ PASS [mem: 413.42 M, cpu: 153.68 B] costo_claim_n100
-    ┕━━━━━━━━━━━━━━━━━━━━━━━━━━━━ with --seed=1211013350 → 24 tests | 24 passed | 0 failed
+    ┕━━━━━━━━━━━━━━━━━━━━━━━━━━━━ with --seed=1311816276 → 24 tests | 24 passed | 0 failed
 
       Summary 133 checks, 0 errors, 0 warnings
 ```
 
-`aiken check` compila las dos versiones con `Summary 133 checks, 0 errors, 0 warnings`: **no la detecta**, y no por falta de un patrón sintáctico. El código cumple lo que dice la regla; lo que falta es una propiedad de disponibilidad sobre la forma de las transacciones. Lo que sí la ve es el property test `prop_solo_aprueba_estructura_acotada` («toda tx aprobada tiene 1 input y 1 output del script»): contra el vulnerable da `★ counterexample (1, 2)` en la primera muestra, y contra el fix `PASS [after 100 tests]`. Las ExUnits son el único valor duro y comparable (tabla anterior). Sobre el checklist de auditoría: el ítem «¿funciona sin asumir un único input/output del script?» tira en contra del fix. Robustez frente a muchos inputs y costo acotado chocan: el validator vulnerable es inmune a double satisfaction justamente porque suma todos los inputs (`vuln_dos_inputs_no_permiten_reclamar_dos_veces`, PASS), y paga con costo cuadrático.
+`aiken check` compila las dos versiones con `Summary 133 checks, 0 errors, 0 warnings`: **no la detecta**, y no por falta de un patrón sintáctico. El código cumple lo que dice la regla pero lo que falta es una propiedad de disponibilidad sobre la forma de las transacciones.
+
+Lo que sí la ve es el property test `prop_solo_aprueba_estructura_acotada` («toda tx aprobada tiene 1 input y 1 output del script»): contra el vulnerable da `★ counterexample (1, 2)` en la primera muestra, y contra el fix `PASS [after 100 tests]`.
+
+Las ExUnits son el único valor duro y comparable (tabla anterior). Sobre el checklist de auditoría: el ítem «¿funciona sin asumir un único input/output del script?» tira en contra del fix.
+
+Robustez frente a muchos inputs y costo acotado chocan: el validator vulnerable es inmune a double satisfaction justamente porque suma todos los inputs (`vuln_dos_inputs_no_permiten_reclamar_dos_veces`, PASS), y paga con costo cuadrático.
+
+**En criollo, qué está viendo cada herramienta:**
+
+- **`aiken check` (el compilador):** compila las dos versiones limpio (`0 errors, 0 warnings`). No se queja de nada porque el código vulnerable no tiene errores de sintaxis ni de tipos: la cuenta de plata cierra perfecto. El compilador no puede adivinar que te faltó limitar en cuántos pedazos vuelve el vuelto.
+- **El *property test* y las ExUnits:** acá sí salta el bug. Cuando le pedimos que pruebe automáticamente transacciones con distintas combinaciones de inputs y outputs, contra el vulnerable encuentra enseguida el contraejemplo mínimo `(1, 2)` (1 input y 2 outputs de vuelto), mientras que contra el fix pasan los 100 intentos. Además, las ExUnits que imprime Aiken muestran con números reales cómo el costo se dispara al juntar muchos inputs.
+- **El *checklist* de auditoría (la tensión del diseño):** el ítem que pregunta si el validator funciona con múltiples inputs del script choca contra nuestro fix. El validator vulnerable sí permite juntar varios inputs (y como suma todos, evita *double satisfaction*), pero paga ese lujo con un costo cuadrático que habilita el ataque. El fix acota el costo para siempre, pero a cambio prohíbe gastar más de un UTXO del script en la misma transacción.
 
 ### 7. Análogo en Ethereum
 
