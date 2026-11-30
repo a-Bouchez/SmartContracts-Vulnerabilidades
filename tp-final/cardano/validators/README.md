@@ -3,6 +3,7 @@
 Esta carpeta contiene las dos versiones del faucet en Aiken (Plutus V3) junto con sus tests unitarios, *property tests* y mediciones de ExUnits.
 
 ## `faucet_vulnerable.ak`
+
 - **Qué hace el validator:** implementa un faucet que entrega `100 ADA` por reclamo. Mediante `value_in` y `value_out` suma todo el valor que entra y sale de la dirección del script y verifica únicamente la igualdad aritmética `value_out == value_in - 100 ADA`.
 - **Por qué es vulnerable:** controla el monto total pero no la **estructura** de la transacción (ni cuántos outputs vuelven al script ni cuántos inputs se gastan). Un atacante puede partir el vuelto en cientos de UTXOs chicos; después, juntar `n` UTXOs hace que el validator corra `n` veces recorriendo `n` inputs (costo cuadrático $O(n^2)$ que supera los límites de ExUnits).
 - **Qué incluyen sus 24 tests:**
@@ -11,6 +12,7 @@ Esta carpeta contiene las dos versiones del faucet en Aiken (Plutus V3) junto co
   - `ctl_*` y `costo_*`: pares de control (solo arma la tx) y validación (arma y valida) para aislar el costo puro del validator (`costo_* - ctl_*`) desde `n = 1` hasta `n = 100` y sobre el polvo de 3 ADA (`n = 34`).
 
 ## `faucet_fixed.ak`
+
 - **Qué hace el validator:** aplica el fix de estructura acotada. Filtra los inputs y outputs del script y exige por *pattern matching* `([_], [cont])` **exactamente 1 input del script y exactamente 1 output de vuelto**, verificando que `cont.value == own_input.output.value - 100 ADA`. Cualquier otra forma devuelve `False`.
 - **Qué resuelve y qué sacrifica:** impide fragmentar el estado (incluso partir el vuelto en 2 outputs se rechaza) y mantiene el costo de validación acotado, a cambio de prohibir gastar múltiples UTXOs del script en una misma transacción y dejar un único UTXO (contención entre usuarios).
 - **Qué incluyen sus 10 tests:**

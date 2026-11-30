@@ -1,4 +1,4 @@
-# TP final — "Explicá una vulnerabilidad"
+# TP final - "Explicá una vulnerabilidad"
 
 - **Ethereum:** E2 · `delegatecall` y colisión de storage en proxies → `ethereum/`
 - **Cardano:** C5 · Unbounded inputs (fragmentación del estado) → `cardano/`
