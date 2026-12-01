@@ -14,9 +14,9 @@ Estos dos contratos mínimos (separados de `src/` para no mezclarse con los cont
 
 ### `AsmRead.sol` (`ProxyAsmRead`)
 
-- **Qué hace:** mantiene `upgradeTo` y **sigue guardando la dirección de la implementación en el slot 0** (es decir, **sigue siendo vulnerable a la colisión de storage** con `LogicV1`), pero en lugar de declarar `implementation` como variable de Solidity, lee y escribe el slot 0 directamente con `sload(0)` y `sstore(0, impl)` en `assembly`.
+- **Qué hace:** contrato mínimo armado solo para aislar la heurística de Slither. En lugar de declarar `implementation` como variable de estado de Solidity, mantiene `upgradeTo` y lee/escribe el slot 0 directamente con `sload(0)` y `sstore(0, impl)` en `assembly` (en este contrato de prueba `owner` también ocupa el slot 0; no está pensado para ejecutarse sino para evaluar el análisis estático).
 - **Qué dice Slither:** **`controlled-delegatecall` desaparece** (solo quedan `assembly`, `low-level-calls` e `immutable-states`).
-- **Qué demuestra:** aunque el bug de colisión sigue presente en el slot 0, leer el puntero con `sload` alcanza para que la heurística de `slither` deje de disparar `controlled-delegatecall`.
+- **Qué demuestra:** alcanza con leer el puntero de implementación mediante `sload` en `assembly` —incluso apuntando al slot 0, sin usar EIP-1967— para que la heurística de `slither` deje de disparar `controlled-delegatecall`.
 
 ## Conclusión
 
